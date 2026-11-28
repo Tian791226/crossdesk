@@ -411,4 +411,26 @@
     <string name="text_ff7241ff93bd6907" formatted="false">"Введите IP или имя узла, при желании с портом"</string>
     <string name="text_f36b579d49cdc4c1" formatted="false">"Введите корректный IP или имя узла"</string>
     <string name="text_8d6b894fd86867bb" formatted="false">"Проверьте локальную сеть, разрешение локальных имён и права доступа"</string>
+    <string name="text_fda0e5d87bac4091" formatted="false">"Игровой режим"</string>
+    <string name="text_f009eddb389622e8" formatted="false">"Изменить клавиши"</string>
+    <string name="text_ba2e93e73037c71e" formatted="false">"Сбросить"</string>
+    <string name="text_fb17fabcebe57c9e" formatted="false">"Клавиша"</string>
+    <string name="text_848955060aa61270" formatted="false">"Кнопка мыши"</string>
+    <string name="text_43645a86c3b9302f" formatted="false">"Средняя кнопка мыши"</string>
+    <string name="text_89c3e9d8bd813948" formatted="false">"Обзор"</string>
+    <string name="text_fa90e2fb0f1685af" formatted="false">"Джойстик"</string>
+    <string name="text_7230466e39980bbb" formatted="false">"Фиксированное положение"</string>
+    <string name="text_e2c244d64490542e" formatted="false">"Свободный джойстик"</string>
+    <string name="text_d5a14fa4bfd4dfa9" formatted="false">"Название клавиши"</string>
+    <string name="text_50db7447b966f5ef" formatted="false">"Размер"</string>
+    <string name="text_04405e4a9ffd2a3d" formatted="false">"Непрозрачность"</string>
+    <string name="text_40a80baa2bd89977" formatted="false">"Чувствительность обзора"</string>
+    <string name="text_d659bfa6d8a4095d" formatted="false">"Прыжок"</string>
+    <string name="text_4ce814cd59ef32cb" formatted="false">"Бег"</string>
+    <string name="text_704695be508c167c" formatted="false">"Сменить клавишу"</string>
+    <string name="text_fc6bb436b8caf08b" formatted="false">"Движение"</string>
+    <string name="text_a247f6582b114a6f" formatted="false">"Выйти из игрового режима"</string>
+    <string name="text_7a8a11ead50742a2" formatted="false">"Добавить"</string>
+    <string name="text_2c3c432593de9a42" formatted="false">"Левая кнопка мыши"</string>
+    <string name="text_12b284d44fff8e8f" formatted="false">"Правая кнопка мыши"</string>
 </resources>

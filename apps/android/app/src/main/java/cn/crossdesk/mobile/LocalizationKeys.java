@@ -417,6 +417,28 @@ final class LocalizationKeys {
         IDS.put("输入 IP 或域名，可指定端口", R.string.text_ff7241ff93bd6907);
         IDS.put("请输入有效的 IP 或域名", R.string.text_f36b579d49cdc4c1);
         IDS.put("请检查同一局域网、本地名称解析和本地网络权限", R.string.text_8d6b894fd86867bb);
+        IDS.put("游戏模式", R.string.text_fda0e5d87bac4091);
+        IDS.put("编辑按键", R.string.text_f009eddb389622e8);
+        IDS.put("恢复默认", R.string.text_ba2e93e73037c71e);
+        IDS.put("键盘键", R.string.text_fb17fabcebe57c9e);
+        IDS.put("鼠标键", R.string.text_848955060aa61270);
+        IDS.put("鼠标中键", R.string.text_43645a86c3b9302f);
+        IDS.put("视角", R.string.text_89c3e9d8bd813948);
+        IDS.put("轮盘", R.string.text_fa90e2fb0f1685af);
+        IDS.put("固定位置", R.string.text_7230466e39980bbb);
+        IDS.put("自由摇杆", R.string.text_e2c244d64490542e);
+        IDS.put("按键名称", R.string.text_d5a14fa4bfd4dfa9);
+        IDS.put("大小", R.string.text_50db7447b966f5ef);
+        IDS.put("不透明度", R.string.text_04405e4a9ffd2a3d);
+        IDS.put("视角灵敏度", R.string.text_40a80baa2bd89977);
+        IDS.put("跳", R.string.text_d659bfa6d8a4095d);
+        IDS.put("疾跑", R.string.text_4ce814cd59ef32cb);
+        IDS.put("改键", R.string.text_704695be508c167c);
+        IDS.put("移动", R.string.text_fc6bb436b8caf08b);
+        IDS.put("关闭游戏模式", R.string.text_a247f6582b114a6f);
+        IDS.put("添加", R.string.text_7a8a11ead50742a2);
+        IDS.put("鼠标左键", R.string.text_2c3c432593de9a42);
+        IDS.put("鼠标右键", R.string.text_12b284d44fff8e8f);
     }
     private LocalizationKeys() {}
 }

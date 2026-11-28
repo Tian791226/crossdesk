@@ -411,4 +411,26 @@
     <string name="text_ff7241ff93bd6907" formatted="false">"Saisissez une IP ou un nom d’hôte avec un port facultatif"</string>
     <string name="text_f36b579d49cdc4c1" formatted="false">"Saisissez une IP ou un nom d’hôte valide"</string>
     <string name="text_8d6b894fd86867bb" formatted="false">"Vérifiez le réseau local, la résolution locale et les autorisations réseau"</string>
+    <string name="text_fda0e5d87bac4091" formatted="false">"Mode jeu"</string>
+    <string name="text_f009eddb389622e8" formatted="false">"Modifier les touches"</string>
+    <string name="text_ba2e93e73037c71e" formatted="false">"Rétablir par défaut"</string>
+    <string name="text_fb17fabcebe57c9e" formatted="false">"Touche du clavier"</string>
+    <string name="text_848955060aa61270" formatted="false">"Bouton de souris"</string>
+    <string name="text_43645a86c3b9302f" formatted="false">"Bouton central de la souris"</string>
+    <string name="text_89c3e9d8bd813948" formatted="false">"Vue"</string>
+    <string name="text_fa90e2fb0f1685af" formatted="false">"Joystick"</string>
+    <string name="text_7230466e39980bbb" formatted="false">"Position fixe"</string>
+    <string name="text_e2c244d64490542e" formatted="false">"Joystick libre"</string>
+    <string name="text_d5a14fa4bfd4dfa9" formatted="false">"Nom de la touche"</string>
+    <string name="text_50db7447b966f5ef" formatted="false">"Taille"</string>
+    <string name="text_04405e4a9ffd2a3d" formatted="false">"Opacité"</string>
+    <string name="text_40a80baa2bd89977" formatted="false">"Sensibilité de la vue"</string>
+    <string name="text_d659bfa6d8a4095d" formatted="false">"Sauter"</string>
+    <string name="text_4ce814cd59ef32cb" formatted="false">"Courir"</string>
+    <string name="text_704695be508c167c" formatted="false">"Modifier la touche"</string>
+    <string name="text_fc6bb436b8caf08b" formatted="false">"Déplacer"</string>
+    <string name="text_a247f6582b114a6f" formatted="false">"Quitter le mode jeu"</string>
+    <string name="text_7a8a11ead50742a2" formatted="false">"Ajouter"</string>
+    <string name="text_2c3c432593de9a42" formatted="false">"Bouton gauche de la souris"</string>
+    <string name="text_12b284d44fff8e8f" formatted="false">"Bouton droit de la souris"</string>
 </resources>
