@@ -89,6 +89,10 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private RemoteVideoView video;
     private RemoteOrientation remoteOrientation;
     private SessionControls controls;
+    private GamepadScheme.Scheme gamepadScheme;
+    private GamepadOverlay gamepad;
+    private GamepadEditor gamepadEditor;
+    private boolean gamepadEnabled;
     private Dialog passwordDialog, progressDialog, privacyDialog;
     private AlertDialog disconnectDialog;
     private AlertDialog connectionDialog;
@@ -564,11 +568,30 @@ public final class MainActivity extends Activity implements NativeSession.Listen
             public boolean textEdit(int count,String value){return sendTextEdit(count,value);}
             public void chord(int code,int[] modifiers){if(ready&&session!=null)session.chord(code,modifiers);}public void shortcut(int code){MainActivity.this.shortcut(code);}public void text(String value){sendText(value);}
             public void mute(){muted=!muted;if(session!=null)session.control(2,muted?0:1);controls.setMuted(muted);}
-            public void mouse(){boolean relative=!preferences.getBoolean("relativeMouse",true);preferences.edit().putBoolean("relativeMouse",relative).apply();video.setRelative(relative);controls.setRelative(relative);}
+            public void mouse(){boolean relative=!preferences.getBoolean("relativeMouse",true);preferences.edit().putBoolean("relativeMouse",relative).apply();video.setRelative(relative);controls.setRelative(relative);if(!relative)setGamepadEnabled(false);}
+            public void gameMode(){setGamepadEnabled(!gamepadEnabled);}
+            public void editGameMode(){if(gamepadEnabled&&gamepadEditor!=null)gamepadEditor.open();}
+            public void cancelGameInput(){if(gamepad!=null)gamepad.releaseAll();}
             public void displayResolution(RemoteDisplayResolutions.Mode mode){updateDisplayResolution(mode);}
             public void videoSettings(int field,int value){RemoteVideoSettings.Values old=MainActivity.this.videoSettings.selection;updateVideoSettings(new RemoteVideoSettings.Values(field==0?value:old.quality,field==1?value:old.frameRate,field==2?value:old.preference));}
         });controls.setHostPlatform(hostPlatform);controls.setRelative(preferences.getBoolean("relativeMouse",true));controls.setMuted(muted);controls.videoSettings(videoSettings);controls.displayResolutions(displayResolutions,selectedDisplay);root.addView(controls,new LinearLayout.LayoutParams(-1,-1));getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         controls.attachMouseBar(safeArea,safeArea.indexOfChild(root),new VirtualMouseBar(ui,video.mouseInput));
+        gamepadScheme=GamepadScheme.load(preferences);
+        gamepad=new GamepadOverlay(this,session,gamepadScheme,new GamepadOverlay.Listener(){
+            public void keySelected(GamepadScheme.Key key){if(gamepadEditor!=null)gamepadEditor.select(key);}
+            public void keyMoved(GamepadScheme.Key key){if(gamepadEditor!=null)gamepadEditor.refreshSelection(key);}
+        });
+        gamepad.setPassThrough(video);
+        safeArea.addView(gamepad,safeArea.indexOfChild(root),new FrameLayout.LayoutParams(-1,-1));
+        gamepadEditor=new GamepadEditor(this,ui,gamepad,scheme->{
+            gamepadScheme=scheme;
+            GamepadScheme.save(preferences,scheme);
+            gamepad.setScheme(scheme);
+            updateGamepadAvailability();
+        });
+        safeArea.addView(gamepadEditor,safeArea.indexOfChild(root),new FrameLayout.LayoutParams(-1,-1));
+        gamepadEnabled=preferences.getBoolean(GamepadScheme.PREF_ENABLED,false)&&preferences.getBoolean("relativeMouse",true);
+        updateGamepadAvailability();
         privacyChanged();
         video.remoteFocusChanged=()->{if(controls!=null)controls.resetKeyboardContext();};
         controls.requestApplyInsets();
@@ -576,6 +599,22 @@ public final class MainActivity extends Activity implements NativeSession.Listen
             if(!pictureInPictureUi&&!isInPictureInPictureMode())updatePictureInPicture();
         });
         pictureInPicture.connected();updatePictureInPicture();
+    }
+    private void setGamepadEnabled(boolean value){
+        gamepadEnabled=value;
+        preferences.edit().putBoolean(GamepadScheme.PREF_ENABLED,value).apply();
+        if(!value&&gamepadEditor!=null)gamepadEditor.cancel();
+        updateGamepadAvailability();
+    }
+    private void updateGamepadAvailability(){
+        if(controls==null||gamepad==null)return;
+        boolean available=session!=null&&session.supportsRelativeMouse();
+        boolean enabled=available&&gamepadEnabled&&!pictureInPictureUi&&!isInPictureInPictureMode();
+        if(!enabled&&gamepadEditor!=null&&gamepadEditor.isOpen())gamepadEditor.cancel();
+        controls.setGameModeAvailable(available);
+        controls.setGameMode(enabled);
+        gamepad.setVisibility(enabled?View.VISIBLE:View.GONE);
+        if(!enabled)gamepad.releaseAll();
     }
     private void confirmDisconnect(){disconnectDialog=new AlertDialog.Builder(this).setTitle(L10n.tr("断开远程连接？")).setMessage(L10n.tr("断开后将返回首页")).setNegativeButton(L10n.tr("取消"),null).setPositiveButton(L10n.tr("断开连接"),(d,w)->end("")).show();}
     private void end(String reason){
@@ -585,6 +624,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         boolean closeWindow=isInPictureInPictureMode();
         pictureInPicture.disconnect();updatePictureInPicture();
         if(controls!=null)controls.cancelMouseInput();if(video!=null)video.releaseMouse();
+        if(gamepadEditor!=null)gamepadEditor.cancel();cancelGameInput();
         mainHandler.removeCallbacks(documentTimeout);documentSession=null;documentToSave=null;receivedFile=null;remoteServiceAvailable=false;
         resetRemoteVersionCheck();
         resetVideoSettings();
@@ -592,7 +632,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         if(progressDialog!=null){progressDialog.dismiss();progressDialog=null;}
         if(session!=null){releaseKeys();session.close();session=null;}
         if(!foreground)stopSignaling();
-        pendingPassword="";remoteClipboard="";hostPlatform="";displays=new JSONArray();ready=false;video=null;controls=null;getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        pendingPassword="";remoteClipboard="";hostPlatform="";displays=new JSONArray();ready=false;video=null;controls=null;gamepad=null;gamepadEditor=null;gamepadScheme=null;gamepadEnabled=false;getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if(closeWindow){finish();return;}
         home(reason);
         appUpdates.checkNow();
@@ -978,6 +1018,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         if(info!=null){
             hostPlatform=info.optString("platform","");JSONArray list=info.optJSONArray("displays");if(list!=null)displays=list;history.metadata(serverKey(),connectedRemote,info.optString("host_name"),hostPlatform);
             if(controls!=null)controls.setHostPlatform(hostPlatform);
+            updateGamepadAvailability();
             boolean wasSupported=videoSettings.supported;videoSettings.setSupported(info.optBoolean("supports_video_settings",false));
             if(!videoSettings.supported)cancelVideoSettingsTimeout();
             if(controls!=null)controls.videoSettings(videoSettings);
@@ -998,6 +1039,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
             releaseKeys();
             if (controls != null) { controls.closeKeyboard(); controls.cancelMouseInput(); }
             if (video != null) video.releaseMouse();
+            cancelGameInput();
             privacyUnlockDialog = new AlertDialog.Builder(this).setTitle(L10n.tr("隐私屏已被解锁"))
                 .setMessage(L10n.tr("被控端已通过组合键解除隐私屏。点击“锁定”将重新开启隐私屏，并禁止本机使用组合键解锁。"))
                 .setNegativeButton(L10n.tr("确认"), (dialog, which) -> {
@@ -1034,8 +1076,8 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     }
     private void releaseKeys(){if(session!=null)for(int code:pressed)session.key(code,false);pressed.clear();}
     private void navigateBack(){if(backAction==null)return;navigatingBack=true;try{backAction.run();}finally{navigatingBack=false;}}
-    private void back(){if(controls!=null&&controls.closeKeyboard())return;pageHost.finish();if(session!=null){if(ready)confirmDisconnect();else end("");}else if(backAction!=null)navigateBack();else finish();}
-    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(!focus)releaseKeys();else applySystemBars();}
+    private void back(){if(gamepadEditor!=null&&gamepadEditor.isOpen()){gamepadEditor.cancel();return;}if(controls!=null&&controls.closeKeyboard())return;pageHost.finish();if(session!=null){if(ready)confirmDisconnect();else end("");}else if(backAction!=null)navigateBack();else finish();}
+    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(!focus){releaseKeys();cancelGameInput();}else applySystemBars();}
     @Override public void onMultiWindowModeChanged(boolean multiWindow, Configuration config) {
         super.onMultiWindowModeChanged(multiWindow, config);
         applySystemBars();
@@ -1045,7 +1087,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     @android.annotation.SuppressLint("GestureBackNavigation") @Override public void onBackPressed(){back();}
     @Override public void onConfigurationChanged(Configuration config){
         super.onConfigurationChanged(config);
-        releaseKeys();
+        releaseKeys();cancelGameInput();
         if(!page.equals("session"))updateHomeOrientation();
         else if(!isInPictureInPictureMode())remoteOrientation.update(!isTablet()&&!isInMultiWindowMode());
         sizePasswordDialog();
@@ -1135,9 +1177,10 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     }
     private void setPictureInPictureUi(boolean value){
         pictureInPictureUi=value;
-        if(value){releaseKeys();hideKeyboard();pageHost.finish();if(disconnectDialog!=null)disconnectDialog.dismiss();if(remoteUpdateDialog!=null)remoteUpdateDialog.dismiss();}
+        if(value){releaseKeys();hideKeyboard();pageHost.finish();if(disconnectDialog!=null)disconnectDialog.dismiss();if(remoteUpdateDialog!=null)remoteUpdateDialog.dismiss();if(gamepadEditor!=null)gamepadEditor.cancel();cancelGameInput();}
         if(controls!=null)controls.setPictureInPicture(value);
         if(video!=null)video.setPictureInPicture(value);
+        updateGamepadAvailability();
         if(safeArea!=null)safeArea.requestApplyInsets();
     }
     @Override protected void onUserLeaveHint(){
@@ -1157,7 +1200,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     }
     @Override protected void onResume(){super.onResume();verifySignaling();privacyChanged();if(!isInPictureInPictureMode())enteredPictureInPicture=false;setPictureInPictureUi(isInPictureInPictureMode());updatePictureInPicture();if(ready&&!canUsePictureInPicture())prepareBackgroundSession(true);if(backgroundSession!=null)requestBackgroundNotifications();}
     // onStart marks a new visit; focus/resume callbacks must not reopen a refused notice.
-    @Override protected void onPause(){releaseKeys();if(controls!=null)controls.cancelMouseInput();if(video!=null)video.releaseMouse();super.onPause();}
+    @Override protected void onPause(){releaseKeys();if(controls!=null)controls.cancelMouseInput();if(video!=null)video.releaseMouse();cancelGameInput();super.onPause();}
     @Override protected void onStart(){super.onStart();foreground=true;restoreBackgroundSession();appUpdates.setEnabled(preferences.getBoolean("networkConsent",false));if(!preferences.getBoolean("networkConsent",false))consent(this::renderSignaling);ensureSignaling();showConnectionMessage();}
     @Override protected void onStop(){dismissPrivacyUnlockDialog();if(controls!=null)controls.closeKeyboard();foreground=false;appUpdates.setEnabled(false);if(privacyDialog!=null)privacyDialog.dismiss();pageHost.finish();
         if(connectionDialog!=null)connectionDialog.dismiss();
@@ -1181,5 +1224,5 @@ public final class MainActivity extends Activity implements NativeSession.Listen
             if(!retained)backgroundSession.finish("");
         }
         if(!retained){if(session!=null)session.close();stopSignaling();}else{mainHandler.removeCallbacks(presenceTick);session=signaling=null;}
-        remoteOrientation.end();super.onDestroy();}
+        remoteOrientation.end();if(gamepadEditor!=null)gamepadEditor.cancel();cancelGameInput();super.onDestroy();}
 }

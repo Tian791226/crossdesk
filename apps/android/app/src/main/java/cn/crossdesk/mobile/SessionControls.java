@@ -13,6 +13,8 @@ final class SessionControls extends FrameLayout {
     interface Actions {
         void disconnect(); void display(); void clipboard(); void key(int code);
         void chord(int code,int[] modifiers); void shortcut(int code); void text(String value); void mute(); void mouse();
+        void gameMode(); void editGameMode();
+        default void cancelGameInput() { }
         default boolean textEdit(int deletions,String value){return false;}
         void videoSettings(int field,int value);
         default void displayResolution(RemoteDisplayResolutions.Mode mode) { }
@@ -61,6 +63,8 @@ final class SessionControls extends FrameLayout {
     private boolean endpointsExpanded;
     private View encryptionLock,encryptionOpen;
     private boolean muted,relative=true,orbPositioned,secureAttentionVisible;
+    private boolean gameModeAvailable, gameMode;
+    private boolean mouseVisibleBeforeGameMode = true;
     SessionControls(Context context,MobileUi ui,IntConsumer keyboardInsetChanged,Actions actions){
         super(context);this.ui=ui;this.actions=actions;
         this.keyboardInsetChanged = keyboardInsetChanged;
@@ -76,6 +80,22 @@ final class SessionControls extends FrameLayout {
         drag(orb,orb,()->{if(menu==null)openMenu("controls");else closeMenu();});
     }
     void setRelative(boolean value){relative=value;if(menu!=null&&menuPage.equals("controls"))openMenu("controls");}
+    void setGameModeAvailable(boolean value){
+        if(gameModeAvailable==value)return;
+        gameModeAvailable=value;
+        if(!value&&gameMode)setGameMode(false);
+        if(menu!=null&&menuPage.equals("controls"))openMenu("controls");
+    }
+    void setGameMode(boolean value){
+        if(gameMode==value)return;
+        if(value){
+            mouseVisibleBeforeGameMode=mouseVisible;
+            mouseVisible=false;
+        }else mouseVisible=mouseVisibleBeforeGameMode;
+        gameMode=value;
+        positionMouse();
+        if(menu!=null&&menuPage.equals("controls"))openMenu("controls");
+    }
     void setHostPlatform(String platform){
         keyboard.setPlatform(platform);
         boolean visible="windows".equals(platform);
@@ -96,10 +116,10 @@ final class SessionControls extends FrameLayout {
         if(value){cancelMouseInput();closeMenu();closeKeyboard();}
         setVisibility(value?GONE:VISIBLE);positionMouse();
     }
-    private void toggleMouse(){cancelMouseInput();mouseVisible=!mouseVisible;closeMenu();positionMouse();}
+    private void toggleMouse(){if(gameMode)return;cancelMouseInput();mouseVisible=!mouseVisible;closeMenu();positionMouse();}
     private void positionMouse(){
         if(mouseBar==null)return;
-        boolean visible=!pictureInPicture&&mouseVisible&&waiting.getVisibility()==GONE;
+        boolean visible=!pictureInPicture&&!gameMode&&mouseVisible&&waiting.getVisibility()==GONE;
         if(!visible){if(mouseBar.getVisibility()==VISIBLE)cancelMouseInput();mouseBar.setVisibility(GONE);return;}
         float width=ui.dp(VirtualMouseBar.WIDTH_DP),height=ui.dp(VirtualMouseBar.HEIGHT_DP),gap=ui.dp(6),margin=ui.dp(8);
         float x = Float.isNaN(mouseX) ? getWidth() - width - ui.dp(16) : mouseX;
@@ -126,6 +146,7 @@ final class SessionControls extends FrameLayout {
     private void closeMenu(){if(resolutionDialog!=null){resolutionDialog.dismiss();resolutionDialog=null;}resolutionButton=resolutionFeedback=null;if(menu!=null){removeView(menu);menu=null;menuScroll=null;}if(shield!=null){removeView(shield);shield=null;}videoFeedback=transferLabel=saveFileButton=null;privacyFeedback=privacyCaption=null;privacyButton=null;privacyIcon=null;trafficCells=null;trafficRows=null;networkDetails=null;encryptionLock=encryptionOpen=null;settingRows.clear();orb.setContentDescription(L10n.tr("展开远程控制菜单"));}
     private void openMenu(String page){
         cancelMouseInput();
+        actions.cancelGameInput();
         closeMenu();menuPage=page;
         shield=new View(getContext()) {
             @Override public boolean dispatchTouchEvent(MotionEvent event) {
@@ -153,13 +174,13 @@ final class SessionControls extends FrameLayout {
             scroll.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_INSET);body.setPadding(0,0,ui.dp(6),0);
         }
         if(page.equals("controls")){
-            String[] labels={L10n.tr("键盘"),mouseVisible?L10n.tr("收起鼠标"):L10n.tr("虚拟鼠标"),relative?L10n.tr("相对鼠标"):L10n.tr("绝对鼠标"),L10n.tr("显示器"),L10n.tr("画面设置"),muted?L10n.tr("静音"):L10n.tr("声音"),L10n.tr("发送文件"),L10n.tr("网络状态"),"Ctrl+Alt+Del",L10n.tr("剪贴板"),L10n.tr("隐私屏")};
-            String[] icons={"keyboard","mouse","mouse","display","sliders","audio","folder","chart","lock","clipboard","eye"};
-            Runnable[] clicks={()->{closeMenu();toggleKeyboard();},this::toggleMouse,actions::mouse,actions::display,()->openMenu("video"),actions::mute,actions::sendFile,()->openMenu("network"),actions::secureAttention,actions::clipboard,actions::togglePrivacy};
+            String[] labels={L10n.tr("键盘"),mouseVisible?L10n.tr("收起鼠标"):L10n.tr("虚拟鼠标"),relative?L10n.tr("相对鼠标"):L10n.tr("绝对鼠标"),L10n.tr("显示器"),L10n.tr("画面设置"),muted?L10n.tr("静音"):L10n.tr("声音"),L10n.tr("发送文件"),L10n.tr("网络状态"),"Ctrl+Alt+Del",L10n.tr("剪贴板"),L10n.tr("隐私屏"),gameMode?L10n.tr("编辑按键"):L10n.tr("游戏模式"),L10n.tr("关闭游戏模式")};
+            String[] icons={"keyboard","mouse","mouse","display","sliders","audio","folder","chart","lock","clipboard","eye","gamepad","close"};
+            Runnable[] clicks={()->{closeMenu();toggleKeyboard();},this::toggleMouse,actions::mouse,actions::display,()->openMenu("video"),actions::mute,actions::sendFile,()->openMenu("network"),actions::secureAttention,actions::clipboard,actions::togglePrivacy,gameMode?()->{closeMenu();actions.editGameMode();}:actions::gameMode,actions::gameMode};
             menuColumns=controlColumns();
             java.util.List<Integer> visibleControls=new java.util.ArrayList<>();
             for(int index=0;index<labels.length;index++){
-                if(index==8&&!secureAttentionVisible||index==10&&!privacy.desktopAvailable)continue;
+                if(index==8&&!secureAttentionVisible||index==10&&!privacy.desktopAvailable||index==1&&gameMode||index==2&&gameMode||index==11&&!gameModeAvailable||index==12&&!gameMode)continue;
                 visibleControls.add(index);
             }
             int controlCount=visibleControls.size();
