@@ -131,6 +131,12 @@ final class MobileUi {
                     for(int y=6;y<=18;y+=6){c.drawLine(3,y,21,y,paint);c.drawCircle(y==12?15:8,y,2,paint);}break;
                 case "audio":path(c,3,9,7,9,12,4,12,20,7,15,3,15,3,9);c.drawArc(10,5,21,19,-65,130,false,paint);break;
                 case "mouse":c.drawRoundRect(5,2,19,22,7,7,paint);path(c,12,3,12,10);break;
+                case "gamepad":
+                    c.drawRoundRect(2,7,22,18,4,4,paint);
+                    path(c,7,10,5,10,4,12,4,14,5,14,7,14);
+                    c.drawCircle(9,12,1.2f,paint);c.drawCircle(15,12,1.2f,paint);
+                    c.drawLine(9,10,9,14,paint);c.drawLine(7,12,11,12,paint);
+                    c.drawCircle(17,10,1f,paint);c.drawCircle(19,13,1f,paint);break;
                 case "folder":path(c,2,19,2,5,9,5,12,8,22,8,22,19,2,19);break;
                 case "chart":path(c,3,3,3,21,22,21);path(c,7,17,7,13);path(c,12,17,12,8);path(c,18,17,18,4);break;
                 case "lock":c.drawRoundRect(5,10,19,22,2,2,paint);c.drawArc(8,2,16,15,180,180,false,paint);c.drawPoint(12,16,paint);break;
