@@ -8,6 +8,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
+import android.util.SparseIntArray;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -188,7 +189,7 @@ final class GamepadOverlay extends View {
             }
             touches.clear();
             forwardPassThrough(event);
-            clearPassThrough(false);
+            clearPassThrough();
             invalidate();
             return true;
         }

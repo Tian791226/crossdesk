@@ -1075,6 +1075,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         return super.dispatchKeyEvent(event);
     }
     private void releaseKeys(){if(session!=null)for(int code:pressed)session.key(code,false);pressed.clear();}
+    private void cancelGameInput(){if(gamepad!=null)gamepad.releaseAll();}
     private void navigateBack(){if(backAction==null)return;navigatingBack=true;try{backAction.run();}finally{navigatingBack=false;}}
     private void back(){if(gamepadEditor!=null&&gamepadEditor.isOpen()){gamepadEditor.cancel();return;}if(controls!=null&&controls.closeKeyboard())return;pageHost.finish();if(session!=null){if(ready)confirmDisconnect();else end("");}else if(backAction!=null)navigateBack();else finish();}
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(!focus){releaseKeys();cancelGameInput();}else applySystemBars();}

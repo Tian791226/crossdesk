@@ -160,7 +160,7 @@ final class GamepadScheme {
     }
 
     static Scheme load(SharedPreferences preferences) {
-        return parse(preferences.getString(PREF_SCHEME, ""));
+        return Scheme.parse(preferences.getString(PREF_SCHEME, ""));
     }
 
     static void save(SharedPreferences preferences, Scheme scheme) {
