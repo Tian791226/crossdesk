@@ -353,17 +353,21 @@ final class GamepadEditor extends FrameLayout {
                 changed.accept(code);
                 dismissDialog();
             });
-            GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                    GridLayout.spec(index % 6, 1, 1f), GridLayout.spec(index / 6));
-            params.width = 0;
-            params.height = ui.dp(38);
-            grid.addView(button, params);
+            grid.addView(button, keyLayoutParams(index));
         }
         showDialog(new AlertDialog.Builder(getContext())
                 .setTitle(L10n.tr("改键"))
                 .setView(scroll)
                 .setNegativeButton(L10n.tr("取消"), null)
                 .create());
+    }
+
+    GridLayout.LayoutParams keyLayoutParams(int index) {
+        GridLayout.LayoutParams params = new GridLayout.LayoutParams(
+                GridLayout.spec(index / 6), GridLayout.spec(index % 6, 1, 1f));
+        params.width = 0;
+        params.height = ui.dp(38);
+        return params;
     }
 
     private void showDialog(AlertDialog dialog) {
