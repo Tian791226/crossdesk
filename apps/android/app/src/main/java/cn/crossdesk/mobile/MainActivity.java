@@ -568,7 +568,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
             public boolean textEdit(int count,String value){return sendTextEdit(count,value);}
             public void chord(int code,int[] modifiers){if(ready&&session!=null)session.chord(code,modifiers);}public void shortcut(int code){MainActivity.this.shortcut(code);}public void text(String value){sendText(value);}
             public void mute(){muted=!muted;if(session!=null)session.control(2,muted?0:1);controls.setMuted(muted);}
-            public void mouse(){boolean relative=!preferences.getBoolean("relativeMouse",true);preferences.edit().putBoolean("relativeMouse",relative).apply();video.setRelative(relative);controls.setRelative(relative);if(!relative)setGamepadEnabled(false);}
+            public void mouse(){boolean relative=!preferences.getBoolean("relativeMouse",true);preferences.edit().putBoolean("relativeMouse",relative).apply();video.setRelative(relative);controls.setRelative(relative);}
             public void gameMode(){setGamepadEnabled(!gamepadEnabled);}
             public void editGameMode(){if(gamepadEnabled&&gamepadEditor!=null)gamepadEditor.open();}
             public void cancelGameInput(){if(gamepad!=null)gamepad.releaseAll();}
@@ -577,7 +577,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         });controls.setHostPlatform(hostPlatform);controls.setRelative(preferences.getBoolean("relativeMouse",true));controls.setMuted(muted);controls.videoSettings(videoSettings);controls.displayResolutions(displayResolutions,selectedDisplay);root.addView(controls,new LinearLayout.LayoutParams(-1,-1));getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         controls.attachMouseBar(safeArea,safeArea.indexOfChild(root),new VirtualMouseBar(ui,video.mouseInput));
         gamepadScheme=GamepadScheme.load(preferences);
-        gamepad=new GamepadOverlay(this,session,gamepadScheme,new GamepadOverlay.Listener(){
+        gamepad=new GamepadOverlay(this,session,video.mouseInput,gamepadScheme,new GamepadOverlay.Listener(){
             public void keySelected(GamepadScheme.Key key){if(gamepadEditor!=null)gamepadEditor.select(key);}
             public void keyMoved(GamepadScheme.Key key){if(gamepadEditor!=null)gamepadEditor.refreshSelection(key);}
         });
@@ -590,7 +590,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
             updateGamepadAvailability();
         });
         safeArea.addView(gamepadEditor,safeArea.indexOfChild(root),new FrameLayout.LayoutParams(-1,-1));
-        gamepadEnabled=preferences.getBoolean(GamepadScheme.PREF_ENABLED,false)&&preferences.getBoolean("relativeMouse",true);
+        gamepadEnabled=preferences.getBoolean(GamepadScheme.PREF_ENABLED,false);
         updateGamepadAvailability();
         privacyChanged();
         video.remoteFocusChanged=()->{if(controls!=null)controls.resetKeyboardContext();};

@@ -24,6 +24,10 @@ final class GamepadOverlay extends View {
         GamepadScheme.Key key;
         float lastX;
         float lastY;
+        float downX;
+        float downY;
+        float originX;
+        float originY;
         float anchorX;
         float anchorY;
         float knobX;
@@ -33,13 +37,13 @@ final class GamepadOverlay extends View {
     }
 
     private final NativeSession session;
+    private final RemoteMouseInput mouseInput;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint codePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final SparseArray<Touch> touches = new SparseArray<>();
     private final SparseIntArray heldKeys = new SparseIntArray();
-    private final SparseIntArray heldButtons = new SparseIntArray();
     private final SparseBooleanArray passThroughPointers = new SparseBooleanArray();
     private final float density;
     private final float touchSlop;
@@ -51,10 +55,11 @@ final class GamepadOverlay extends View {
     private boolean editing;
     Listener listener;
 
-    GamepadOverlay(Context context, NativeSession session, GamepadScheme.Scheme scheme,
-                   Listener listener) {
+    GamepadOverlay(Context context, NativeSession session, RemoteMouseInput mouseInput,
+                   GamepadScheme.Scheme scheme, Listener listener) {
         super(context);
         this.session = session;
+        this.mouseInput = mouseInput;
         this.scheme = scheme;
         this.listener = listener;
         density = getResources().getDisplayMetrics().density;
@@ -137,16 +142,22 @@ final class GamepadOverlay extends View {
             touch.key = key;
             touch.lastX = x;
             touch.lastY = y;
+            touch.downX = x;
+            touch.downY = y;
             if (free) {
                 float radius = key.size * density / 2f;
                 float margin = radius + 8f * density;
                 touch.anchorX = safeCenter(x, margin, getWidth());
                 touch.anchorY = safeCenter(y, margin, getHeight());
+                touch.originX = x;
+                touch.originY = y;
                 touch.knobX = x;
                 touch.knobY = y;
             } else {
                 touch.anchorX = centerX(key);
                 touch.anchorY = centerY(key);
+                touch.originX = touch.anchorX;
+                touch.originY = touch.anchorY;
                 touch.knobX = touch.anchorX;
                 touch.knobY = touch.anchorY;
             }
@@ -267,7 +278,7 @@ final class GamepadOverlay extends View {
     private void move(Touch touch, float x, float y) {
         GamepadScheme.Key key = touch.key;
         if (editing) {
-            if (!touch.moved && Math.hypot(x - touch.lastX, y - touch.lastY) > touchSlop) {
+            if (!touch.moved && Math.hypot(x - touch.downX, y - touch.downY) > touchSlop) {
                 touch.moved = true;
             }
             if (touch.moved) {
@@ -286,8 +297,8 @@ final class GamepadOverlay extends View {
             }
         } else if (key.type == GamepadScheme.Type.WHEEL) {
             float radius = key.size * density / 2f;
-            float dx = x - touch.anchorX;
-            float dy = y - touch.anchorY;
+            float dx = x - touch.originX;
+            float dy = y - touch.originY;
             int next = GamepadWheel.directions(dx, dy, radius);
             applyWheel(touch, next);
             float length = (float) Math.hypot(dx, dy);
@@ -306,7 +317,7 @@ final class GamepadOverlay extends View {
         if (key.type == GamepadScheme.Type.KEY) {
             keyDown(key.code);
         } else if (key.type == GamepadScheme.Type.MOUSE) {
-            buttonDown(key.button);
+            mouseInput.gamepadButton(key.button, true);
         }
     }
 
@@ -323,7 +334,7 @@ final class GamepadOverlay extends View {
         if (key.type == GamepadScheme.Type.KEY) {
             keyUp(key.code);
         } else if (key.type == GamepadScheme.Type.MOUSE) {
-            buttonUp(key.button);
+            mouseInput.gamepadButton(key.button, false);
         } else if (key.type == GamepadScheme.Type.WHEEL) {
             applyWheel(touch, 0);
         }
@@ -343,27 +354,6 @@ final class GamepadOverlay extends View {
             session.key(code, false);
         } else {
             heldKeys.put(code, count);
-        }
-    }
-
-    private void buttonDown(int button) {
-        int count = heldButtons.get(button);
-        if (count++ == 0) {
-            int flag = button == 1 ? 1 : button == 2 ? 3 : 5;
-            session.pointerRelative(flag, 0f, 0f, 0);
-        }
-        heldButtons.put(button, count);
-    }
-
-    private void buttonUp(int button) {
-        int count = heldButtons.get(button);
-        if (count <= 0) return;
-        if (--count == 0) {
-            heldButtons.delete(button);
-            int flag = button == 1 ? 2 : button == 2 ? 4 : 6;
-            session.pointerRelative(flag, 0f, 0f, 0);
-        } else {
-            heldButtons.put(button, count);
         }
     }
 

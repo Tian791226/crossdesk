@@ -53,6 +53,7 @@ final class RemoteVideoView extends FrameLayout implements SurfaceHolder.Callbac
         super(context); this.session = session;
         mouseInput = new RemoteMouseInput(this::sendMouse);
         mouseInput.relativeMotion = this::moveRelative;
+        mouseInput.relativeButton = flag -> session.pointerRelative(flag, 0f, 0f, 0);
         setBackgroundColor(Color.BLACK);
         video = new SurfaceView(context); video.getHolder().addCallback(this);
         addView(video, new LayoutParams(1, 1, android.view.Gravity.CENTER));

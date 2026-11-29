@@ -64,8 +64,8 @@ final class GamepadEditor extends FrameLayout {
     void save() {
         if (!open) return;
         GamepadScheme.Scheme saved = scheme.copy();
-        listener.save(saved);
         close();
+        listener.save(saved);
     }
 
     void cancel() {
